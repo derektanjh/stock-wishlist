@@ -108,7 +108,7 @@ function swingPlan(A){
 /* ---------- professional swing toolkit: market, relative strength, trend template, squeeze, volume, exits, score ----------
    MKT comes from market.json (written by the daily screener): SPY/QQQ daily bars, breadth and the RS distribution. */
 var MKT=null,PROCACHE={};
-function setMarket(m){MKT=m&&m.spy?m:null;PROCACHE={}}
+function setMarket(m){MKT=m&&(m.spy||m.rsDist)?m:null;PROCACHE={}}
 function rocN(c,k){var n=c.length;return n>k?c[n-1]/c[n-1-k]-1:null}
 function rsRaw(c){ // weighted performance like IBD's RS: last quarter counts double
   var a=rocN(c,63);if(a==null)return null;var b=rocN(c,126),d=rocN(c,189),e=rocN(c,252);b=b==null?a:b;d=d==null?b:d;e=e==null?d:e;
@@ -118,7 +118,7 @@ function rsRating(raw){if(raw==null||!MKT||!MKT.rsDist||!MKT.rsDist.length)retur
 function idxTrend(rows,name){var B=barsOf(rows,false),c=B.c,n=c.length,s50=IND.sma(c,50),s200=IND.sma(c,200),l=c[n-1];
   return {name:name,last:l,d1:l/c[n-2]-1,a50:s50[n-1]!=null?l/s50[n-1]-1:null,a200:s200[n-1]!=null?l/s200[n-1]-1:null,up50:s50[n-1]!=null&&s50[n-11]!=null&&s50[n-1]>s50[n-11]}}
 function marketRegime(){
-  if(!MKT)return null;var S=idxTrend(MKT.spy,'SPY'),Q=MKT.qqq?idxTrend(MKT.qqq,'QQQ'):null,pts=0,max=0;
+  if(!MKT||!MKT.spy)return null;var S=idxTrend(MKT.spy,'SPY'),Q=MKT.qqq?idxTrend(MKT.qqq,'QQQ'):null,pts=0,max=0;
   [S,Q].forEach(function(x){if(!x)return;max+=3;if(x.a50>0)pts++;if(x.a200>0)pts++;if(x.up50)pts++});
   var br=MKT.breadth&&MKT.breadth.a50;if(br!=null){max+=2;if(br>=0.6)pts+=2;else if(br>=0.45)pts++}
   var f=max?pts/max:0.5,k=f>=0.75?'on':f>=0.45?'mixed':'off';
@@ -164,7 +164,7 @@ function proAnalysis(A){
   var P=swingPlan(A);if(P.none)return PROCACHE[key]={none:true};
   var B=barsOf(A.c,false),n=B.c.length,c=B.c[n-1],raw=rsRaw(B.c),rs=rsRating(raw),reg=marketRegime();
   // RS line: the stock divided by SPY; near its 52-week high = leading the market
-  var rsLine=null;if(MKT){var sp={};MKT.spy.forEach(function(r){sp[r[0]]=r[1]});var L=[];A.c.forEach(function(r){if(sp[r[0]])L.push(r[1]/sp[r[0]])});
+  var rsLine=null;if(MKT&&MKT.spy){var sp={};MKT.spy.forEach(function(r){sp[r[0]]=r[1]});var L=[];A.c.forEach(function(r){if(sp[r[0]])L.push(r[1]/sp[r[0]])});
     if(L.length>60){var last=L[L.length-1],mx=Math.max.apply(null,L.slice(-252));rsLine={near:last>=mx*0.97,pct:last/mx-1,chg3m:L.length>63?last/L[L.length-64]-1:null}}}
   var tt=trendTemplate(B,rs),sq=squeezeOf(B),vol=volumeOf(B,P),rsiA=IND.BY.rsi.calc(B).lines[0].d,mh=IND.BY.macd.calc(B).hist[0].d;
   var atr=P.atr,hh=Math.max.apply(null,B.h.slice(-22)),chand=hh-3*atr,e21=P.e21,trail=Math.max(chand,e21!=null?e21:-Infinity);

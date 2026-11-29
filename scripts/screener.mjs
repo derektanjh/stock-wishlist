@@ -61,7 +61,8 @@ const load = s => { try { return JSON.parse(fs.readFileSync(file(s), 'utf8')); }
 
 let calls = 0, updated = 0, failed = 0;
 if (!KEY) console.error('TIINGO_API_KEY is not set: using cached history only');
-for (const [sym] of universe) {
+const order = [...universe].sort((a, b) => (['SPY', 'QQQ'].includes(b[0]) ? 1 : 0) - (['SPY', 'QQQ'].includes(a[0]) ? 1 : 0)); // market indexes first
+for (const [sym] of order) {
   const h = load(sym);
   if (h.checkedFor === want || h.notFound) continue;
   if (!KEY || calls >= MAX_CALLS) continue;
@@ -96,8 +97,8 @@ for (const sym in hist) {
   if (s50[c.length - 1] != null) ab50.push(l > s50[c.length - 1]); if (s200[c.length - 1] != null) ab200.push(l > s200[c.length - 1]);
 }
 const share = a => a.length ? Math.round(a.filter(Boolean).length / a.length * 1000) / 1000 : null;
-const market = hist.SPY ? { session: want, generated: new Date().toISOString(), spy: hist.SPY.slice(-260), qqq: hist.QQQ ? hist.QQQ.slice(-260) : null,
-  breadth: { a50: share(ab50), a200: share(ab200), n: ab50.length }, rsDist: raws.sort((a, b) => a - b).map(v => Math.round(v * 10000) / 10000) } : null;
+const market = { session: want, generated: new Date().toISOString(), spy: hist.SPY ? hist.SPY.slice(-260) : null, qqq: hist.QQQ ? hist.QQQ.slice(-260) : null,
+  breadth: { a50: share(ab50), a200: share(ab200), n: ab50.length }, rsDist: raws.sort((a, b) => a - b).map(v => Math.round(v * 10000) / 10000) }; // RS works without SPY; the market banner needs SPY
 ctx.setMarket(market);
 
 /* ---------- screen ---------- */
@@ -124,7 +125,7 @@ for (const [sym, name] of universe) {
     vok: X.none ? null : X.vol.ok, rl: X.none || !X.rsLine ? null : X.rsLine.near
   });
 }
-if (market) fs.writeFileSync(path.join(ROOT, 'market.json'), JSON.stringify(market) + '\n');
+fs.writeFileSync(path.join(ROOT, 'market.json'), JSON.stringify(market) + '\n');
 const reg = ctx.marketRegime();
 const out = { session: want, market: reg ? { k: reg.k, label: reg.label } : null, generated: new Date().toISOString(), screened: items.length, of: universe.length, missing: pending, items };
 const body = JSON.stringify(out).replace(/\},\{"t"/g, '},\n{"t"');

@@ -2,7 +2,7 @@
    Pages and data: try the network first, fall back to the saved copy if the line is slow or down.
    Icons, styles, scripts: show the saved copy instantly and refresh it in the background. */
 var CACHE='stocks-v5';
-var SHELL=['./','index.html','portal.css','portal.js','indicators.js?v=20261129','analysis.js?v=20261129','stocks.json','prices.json','stocks-icon.svg','stocks-icon-180.png','stocks-icon-192.png','stocks-icon-512.png','manifest.webmanifest'];
+var SHELL=['./','index.html','portal.css','portal.js','indicators.js?v=20261129','analysis.js?v=20261129b','stocks.json','prices.json','stocks-icon.svg','stocks-icon-180.png','stocks-icon-192.png','stocks-icon-512.png','manifest.webmanifest'];
 var WAIT=1200; // ms to wait for the network before using the saved copy (pages and data); the update still lands in the background
 
 self.addEventListener('install',function(e){
