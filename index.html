@@ -356,9 +356,10 @@ footer{max-width:1280px;margin:0 auto;padding:0 16px calc(28px + env(safe-area-i
 </div>
 <div class="toast" id="toast"></div>
 
+<!-- bump ?v= whenever indicators.js or analysis.js change, so phones load matching scripts -->
 <script src="portal.js" defer></script>
-<script src="indicators.js"></script>
-<script src="analysis.js"></script>
+<script src="indicators.js?v=20261129"></script>
+<script src="analysis.js?v=20261129"></script>
 <script>
 /* ---------- config ---------- */
 var host=location.hostname;
@@ -885,13 +886,13 @@ document.addEventListener('click',function(e){
   var sv=e.target.closest('.acS');if(sv){var box=sv.closest('.acctf'),A2=parseFloat(box.querySelector('.acA').value),R2=parseFloat(box.querySelector('.acR').value);
     if(!(A2>0)){box.querySelector('.acA').focus();return}sset('stocksAcct',{acct:A2,risk:R2>0?R2:1});if(cur)detail(cur,true)}});
 function loadScreen(){
-  var m=getJSON('market.json').then(function(x){setMarket(x)},function(){setMarket(null)});
-  var s2=getJSON('screener.json').then(function(d){SCR=d&&d.items?d:null},function(){SCR=null});
+  var m=plain('market.json').then(function(x){setMarket(x)},function(){setMarket(null)}); // daily files: the website copy is enough
+  var s2=plain('screener.json').then(function(d){SCR=d&&d.items?d:null},function(){SCR=null});
   return Promise.all([m,s2]).then(function(){HCACHE={};render();scrRender()})}
 function load(btn){
   if(btn)btn.classList.add('loading');busyLoad=true;setTimeout(function(){busyLoad=false},20000);
   return Promise.all([getJSON('stocks.json'),getJSON('prices.json')]).then(function(r){
-    STOCKS=r[0].stocks||[];PRICES=r[1]||{quotes:{}};loaded=true;failed=false;offline=false;saveCache();
+    STOCKS=r[0].stocks||[];PRICES=r[1]||{quotes:{}};loaded=true;failed=false;offline=false;saveCache();if(window.portalReady)window.portalReady();
     Object.keys(waitFor).forEach(function(k){var q=PRICES.quotes[k];if(k==='*'?new Date(PRICES.updated)>waitFor[k]-60000:q&&(q.closes||q.error_kind==='not_found'))delete waitFor[k]});
     render();if(btn){btn.classList.remove('loading');page('Up to date.',true)}
   },function(e){
@@ -923,9 +924,9 @@ var rt;addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(funct
   document.querySelectorAll('#rangeTabs [data-r]').forEach(function(b){b.setAttribute('aria-selected',b.getAttribute('data-r')===range)});
   var C=sget(CK);if(C&&C.stocks){STOCKS=C.stocks;PRICES=C.prices||{quotes:{}};cachedAt=C.at;loaded=true}
   render();
-  if(loaded&&window.portalReady)window.portalReady();
+  if(loaded){if(window.portalReady)window.portalReady();else document.addEventListener('DOMContentLoaded',function(){if(window.portalReady)window.portalReady()})} // show the saved copy straight away
   load().then(autoRefresh); // then ask for the latest prices if they're stale during US market hours
-  scrRender();loadScreen();
+  scrRender();setTimeout(loadScreen,300); // after the wishlist, so it never holds up the first view
 })();
 </script>
 </body>
