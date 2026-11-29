@@ -3,6 +3,7 @@
     {"symbol": "NVDA", "target": null, "note": "", "added": "2026-11-12"},
     {"symbol": "AAPL", "target": null, "note": "", "added": "2026-11-12"},
     {"symbol": "TSLA", "target": null, "note": "", "added": "2026-11-12"},
-    {"symbol": "UBER", "target": null, "note": "", "added": "2026-11-12"}
+    {"symbol": "UBER", "target": null, "note": "", "added": "2026-11-12"},
+    {"symbol": "CCL", "target": null, "note": "From the daily screen", "added": "2026-11-29"}
   ]
 }
