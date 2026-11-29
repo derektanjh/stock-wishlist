@@ -111,7 +111,7 @@ h2{font-size:16px;margin:0 0 2px}
 .swx,.swb{font-size:12.5px;color:var(--text2);margin:6px 0}.swb{padding:6px 8px;border-radius:8px;background:var(--soft)}
 .swd summary{cursor:pointer;font-size:12.5px;color:var(--accent);font-weight:600;margin-top:4px}
 @media (max-width:900px){.swg{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.scrt td.pl{font-size:12.5px;color:var(--text2);white-space:nowrap}.scrt td.pl b{color:var(--text)}
+.scrt td.pl{font-size:12.5px;color:var(--text2);white-space:normal;min-width:220px;max-width:330px;line-height:1.45}.scrt td.pl b{white-space:nowrap}.scrt td.dim{white-space:normal;max-width:120px}.scrt td.pl b{color:var(--text)}
 .addb{font:inherit;font-size:13px;font-weight:700;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--soft);color:var(--accent);cursor:pointer}
 .addb[disabled]{color:var(--good);cursor:default}
 .s-plan{font-size:12.5px;color:var(--text2);margin-top:6px;font-variant-numeric:tabular-nums}.s-plan b{color:var(--text)}
@@ -233,7 +233,7 @@ input:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible,
 .msg:not(:empty){padding:10px 12px;border-radius:10px;background:var(--soft);font-weight:600;color:var(--bad)}
 .msg a{color:inherit}
 .delrow{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
-.connect{display:none;margin-top:12px;border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line));border-radius:12px;padding:12px 14px;font-size:13.5px;background:color-mix(in srgb,var(--accent) 5%,var(--card))}
+.connect{text-align:left;display:none;margin-top:12px;border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line));border-radius:12px;padding:12px 14px;font-size:13.5px;background:color-mix(in srgb,var(--accent) 5%,var(--card))}
 .connect ol{margin:8px 0;padding-left:20px}
 .connect li{margin:3px 0}
 .connect a{color:var(--accent)}
@@ -793,9 +793,9 @@ function needToken(where,again){
   where.parentNode.insertBefore(c,where.nextSibling);c.style.display='block';setTimeout(function(){c.scrollIntoView({block:'center',behavior:'smooth'})},30);
 }
 $('tokSave').onclick=function(){var v=$('tokIn').value.trim();if(!v)return;if(!store.set(TOKKEY,v)){toast("This browser won't store the token (private mode?).");return}$('tokIn').value='';$('connect').style.display='none';if(pending){var p=pending;pending=null;p()}};
-function commit(fn,message,btn,msgEl,done){
+function commit(fn,message,btn,msgEl,done,anchor){
   var tok=store.get(TOKKEY);
-  if(!tok){needToken(btn.closest('.actions')||btn,function(){commit(fn,message,btn,msgEl,done)});return}
+  if(!tok){needToken(anchor||btn.closest('.actions')||btn,function(){commit(fn,message,btn,msgEl,done,anchor)});return}
   btn.classList.add('loading');msgEl.textContent='';
   portalBusy(ghEdit(fn,message,tok)).then(function(list){btn.classList.remove('loading');STOCKS=list;saveCache();render();done()},function(code){
     btn.classList.remove('loading');msgEl.innerHTML=errText(code);if(code===401||code===403||code===404)needToken(btn.closest('.actions')||btn,function(){commit(fn,message,btn,msgEl,done)});
@@ -880,7 +880,7 @@ $('scrTabs').onclick=function(e){var b=e.target.closest('[data-t]');if(!b)return
 $('scr').addEventListener('click',function(e){var b=e.target.closest('[data-add]');if(!b||b.disabled)return;var sym=b.dataset.add;
   if(STOCKS&&STOCKS.some(function(s){return s.symbol===sym}))return;
   commit(function(l){if(!l.some(function(s){return s.symbol===sym}))l.push({symbol:sym,target:null,note:'From the daily screen',added:today()});return l},'Wishlist: add '+sym,b,$('scrMsg'),function(){
-    waitFor[sym]=Date.now();render();scrRender();toast(sym+' added to your wishlist ✓ Prices will appear in a minute or two.');watchPrices()})});
+    waitFor[sym]=Date.now();render();scrRender();toast(sym+' added to your wishlist ✓ Prices will appear in a minute or two.');watchPrices()},$('scrMsg'))});
 document.addEventListener('click',function(e){
   var a=e.target.closest('[data-acct]');if(a){var f=a.closest('.psz').querySelector('.acctf');f.hidden=!f.hidden;return}
   var sv=e.target.closest('.acS');if(sv){var box=sv.closest('.acctf'),A2=parseFloat(box.querySelector('.acA').value),R2=parseFloat(box.querySelector('.acR').value);
