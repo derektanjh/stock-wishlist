@@ -76,6 +76,32 @@ h2{font-size:16px;margin:0 0 2px}
 .tile .d{font-size:12px;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tile.hero{border-color:color-mix(in srgb,var(--good) 45%,var(--line));background:linear-gradient(135deg,color-mix(in srgb,var(--good) 10%,var(--card)),var(--card) 70%)}
 .tile.hero .v{color:var(--good)}
+/* Today: plain buy / sell / hold calls */
+.today{padding:18px 18px 14px}
+.td-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
+.td-h h2{font-size:22px}
+.td-mkt{padding:11px 14px;border-radius:12px;font-weight:650;font-size:15px;margin-bottom:6px;background:var(--soft)}
+.td-mkt.on{background:color-mix(in srgb,var(--good) 13%,var(--card));color:var(--good)}
+.td-mkt.mixed{background:color-mix(in srgb,var(--warn) 14%,var(--card));color:var(--warn)}
+.td-mkt.off{background:color-mix(in srgb,var(--bad) 11%,var(--card));color:var(--bad)}
+.td-sec{margin-top:16px}
+.td-sec h3{font-size:13px;letter-spacing:.06em;text-transform:uppercase;margin:0 0 6px;color:var(--text2)}
+.td-row{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:12px;padding:11px 13px;margin-bottom:8px;background:var(--card)}
+.td-row.buy{border-left-color:var(--good)}.td-row.sell{border-left-color:var(--bad)}.td-row.tp{border-left-color:var(--warn)}
+.td-top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.td-top b{font-size:17px}
+.td-top .nm{color:var(--muted);font-size:13px;flex:1;min-width:0}
+.td-top .pl{font-weight:650;font-variant-numeric:tabular-nums}
+.td-why{font-size:14px;margin-top:3px;color:var(--text2)}
+.td-plan{margin-top:6px;font-size:14.5px;line-height:1.55}
+.td-plan div{display:flex;gap:6px;flex-wrap:wrap}.td-plan span{min-width:84px;color:var(--muted)}
+.td-mini{display:flex;flex-wrap:wrap;gap:6px}
+.td-mini div{border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:13.5px;background:var(--card)}
+.td-mini small{color:var(--muted)}
+.td-empty{color:var(--text2);font-size:14.5px;padding:4px 2px}
+.td-foot{margin-top:12px}
+.more-h{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:22px 4px 10px}
+.td-up{color:var(--good)}.td-dn{color:var(--bad)}
 .skel{color:transparent!important;display:inline-block;min-width:60px;border-radius:6px;background:linear-gradient(90deg,var(--soft) 25%,var(--line) 50%,var(--soft) 75%);background-size:200% 100%;animation:shim 1.2s linear infinite}
 .skel small{visibility:hidden}
 @keyframes shim{to{background-position:-200% 0}}
@@ -265,6 +291,14 @@ footer{max-width:1280px;margin:0 auto;padding:0 16px calc(28px + env(safe-area-i
 </header>
 <main>
 <div class="pmsg" id="pmsg" role="status"></div>
+
+<div class="card today" id="today">
+  <div class="td-h"><h2>Today</h2><span class="note" id="tdDate"></span></div>
+  <div class="td-mkt" id="tdMkt">Loading…</div>
+  <div id="tdBody"></div>
+  <div class="note td-foot" id="tdFoot"></div>
+</div>
+<h2 class="more-h">More detail</h2>
 
 <div class="tiles">
   <div class="tile hero"><div class="k">In buy zone</div><div class="v skel" id="a1">0</div><div class="d" id="a1d">At your target, or dipped in an uptrend</div></div>
@@ -874,7 +908,7 @@ function scrRender(){
       '<td class="l hzc">'+chips(x)+'</td><td class="l pl">'+plan(x)+'</td><td class="l dim" title="Same rules on this stock\'s last 2 years: win rate, average per trade (trades)">'+bt(x)+'</td><td>'+add(x)+'</td></tr>'}).join('')+'</tbody></table>';
   $('scrCards').innerHTML=R.map(function(x){return '<div class="stk"><div class="s-head"><div class="s-name"><b>'+esc(x.t)+'</b><span>'+esc(x.n)+'</span></div>'+add(x)+'</div>'+
     '<div class="s-main"><div><b>'+fp(x.c)+'</b><span class="chg '+cls(x.d1)+'">'+sp(x.d1)+'</span></div><span class="dim" style="font-size:12.5px">Score <b>'+(x.sc!=null?x.sc:'–')+'</b> · RS '+(x.rs!=null?x.rs:'–')+' · 5D '+sp(x.d5)+' · 1M '+sp(x.m1)+(x.rv!=null?' · Vol '+x.rv.toFixed(1)+'×':'')+'</span></div>'+
-    '<div class="s-hz">'+chips(x)+'</div><div class="s-plan">'+plan(x)+'</div><div class="s-meta">Backtest (2 yrs): '+bt(x)+' win rate · avg · trades</div></div>'}).join('');
+    '<div class="s-hz">'+chips(x)+'</div><div class="s-plan">'+plan(x)+'</div><div class="s-meta">'+(x.bt?'Backtest (2 yrs): '+x.bt.n+' trades · '+x.bt.w.toFixed(0)+'% won · avg '+sp(x.bt.avg):'Backtest: no past signals')+'</div></div>'}).join('');
 }
 $('scrTabs').onclick=function(e){var b=e.target.closest('[data-t]');if(!b)return;scrTab=b.dataset.t;try{localStorage.setItem('stocksScrTab',scrTab)}catch(x){}scrRender()};
 $('scr').addEventListener('click',function(e){var b=e.target.closest('[data-add]');if(!b||b.disabled)return;var sym=b.dataset.add;
@@ -885,10 +919,46 @@ document.addEventListener('click',function(e){
   var a=e.target.closest('[data-acct]');if(a){var f=a.closest('.psz').querySelector('.acctf');f.hidden=!f.hidden;return}
   var sv=e.target.closest('.acS');if(sv){var box=sv.closest('.acctf'),A2=parseFloat(box.querySelector('.acA').value),R2=parseFloat(box.querySelector('.acR').value);
     if(!(A2>0)){box.querySelector('.acA').focus();return}sset('stocksAcct',{acct:A2,risk:R2>0?R2:1});if(cur)detail(cur,true)}});
+/* ---------- Today: buy ideas from the screen + calls on what you own (holdings.json, written by the daily holdings sync) ---------- */
+var HOLD=null;
+var MOOD={on:['🟢 Market is healthy: a good time for swing trades (up to 3).',3],mixed:['🟡 Market is mixed: be picky, at most 2 new trades.',2],off:['🔴 Market is weak: buy at most 1 stock today, or wait.',1]};
+function pickIdeas(k){ // the Telegram alert uses the same rules (scripts/alert.mjs)
+  if(!SCR)return [];var lim=(MOOD[k]||MOOD.mixed)[1];
+  return (SCR.items||[]).filter(function(x){var p=x.plan;return x.act==='Buy setup'&&p&&(x.grade==='A'||x.grade==='B')&&(1-p.s/p.e)<=0.08&&!(x.bt&&x.bt.n>=5&&x.bt.w<40)})
+    .sort(function(a,b){return (b.sc||0)-(a.sc||0)}).slice(0,lim)}
+function money(v,ccy){return (ccy==='MYR'?'RM':'$')+fp(v)}
+function hName(x){return /^BMS\./.test(x.sym)?x.name:x.sym.split('.').pop()}
+function plTag(x,cls){return x.pl==null?'':'<span class="'+(cls||'')+' '+(x.pl>=0?'td-up':'td-dn')+'">'+(x.pl>=0?'+':'')+x.pl.toFixed(Math.abs(x.pl)<1?1:0)+'%</span>'}
+function todayRender(){
+  var rg=marketRegime(),k=rg?rg.k:(SCR&&SCR.market?SCR.market.k:null);
+  $('tdMkt').className='td-mkt '+(k||'');$('tdMkt').textContent=k?MOOD[k][0]:'The market mood appears after the next daily screen.';
+  var d=new Date();$('tdDate').textContent=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]+' '+d.getDate()+' '+MON[d.getMonth()];
+  var H=[],items=HOLD?HOLD.items||[]:[],owned={};items.forEach(function(x){owned[x.sym.split('.').pop()]=1});
+  var ideas=pickIdeas(k).filter(function(x){return !owned[x.t]});
+  H.push('<div class="td-sec"><h3>🟢 Buy</h3>'+(ideas.length?ideas.map(function(x){var p=x.plan,dn=(1-p.s/p.e)*100,upc=(p.t1/p.e-1)*100;
+    return '<div class="td-row buy"><div class="td-top"><b>'+esc(x.t)+'</b><span class="nm">'+esc(x.n)+'</span></div>'+
+      '<div class="td-plan"><div><span>Buy around</span><b>$'+fp(p.e)+'</b></div><div><span>Take profit</span><b class="td-up">$'+fp(p.t1)+'</b>(+'+upc.toFixed(0)+'%)</div><div><span>Cut loss</span><b class="td-dn">$'+fp(p.s)+'</b>(−'+dn.toFixed(0)+'%)</div></div>'+
+      '<div class="td-why">'+esc(x.setup)+(x.bt?'. Worked '+Math.round(x.bt.w)+'% of '+x.bt.n+' times before':'')+'. Check earnings &amp; news first.</div></div>'}).join(''):'<div class="td-empty">Nothing worth buying today. Waiting is a position too.</div>')+'</div>');
+  var row=function(x,c){return '<div class="td-row '+c+'"><div class="td-top"><b>'+esc(hName(x))+'</b><span class="nm">'+(/^BMS\./.test(x.sym)?'Bursa':esc(x.name))+' · '+esc(x.broker)+'</span>'+plTag(x,'pl')+'</div><div class="td-why">'+esc(x.why)+(x.levelText?' '+esc(x.levelText):'')+'</div></div>'};
+  var mini=function(x){return '<div><b>'+esc(hName(x))+'</b> '+plTag(x)+(x.level!=null?' <small>· sell below '+money(x.level,x.ccy)+'</small>':'')+'</div>'};
+  var grp=function(c){return items.filter(function(x){return x.call===c})};
+  if(!HOLD)H.push('<div class="td-sec"><h3>Your stocks</h3><div class="td-empty">Your stocks appear after the next daily sync.</div></div>');
+  else{
+    var sl=grp('SELL'),tp=grp('TAKE PROFIT'),wa=grp('WATCH'),ho=grp('HOLD');
+    if(sl.length)H.push('<div class="td-sec"><h3>🔴 Sell</h3>'+sl.map(function(x){return row(x,'sell')}).join('')+'</div>');
+    if(tp.length)H.push('<div class="td-sec"><h3>💰 Take profit</h3>'+tp.map(function(x){return row(x,'tp')}).join('')+'</div>');
+    if(wa.length)H.push('<div class="td-sec"><h3>🟡 Watch: keep, with a safety line</h3><div class="td-mini">'+wa.map(mini).join('')+'</div></div>');
+    if(ho.length)H.push('<div class="td-sec"><h3>⚪ Hold: nothing to do</h3><div class="td-mini">'+ho.map(mini).join('')+'</div></div>');
+  }
+  $('tdBody').innerHTML=H.join('');
+  var f=[];if(HOLD)f.push('Your stocks synced from Moomoo &amp; eToro '+ago(HOLD.updated));if(SCR){var sd=new Date(SCR.session+'T12:00:00');f.push('buy ideas from the '+sd.getDate()+' '+MON[sd.getMonth()]+' US close')}
+  $('tdFoot').innerHTML=(f.length?f.join(' · ')+'. ':'')+'Maths on past prices, not financial advice.';
+}
 function loadScreen(){
   var m=plain('market.json').then(function(x){setMarket(x)},function(){setMarket(null)}); // daily files: the website copy is enough
   var s2=plain('screener.json').then(function(d){SCR=d&&d.items?d:null},function(){SCR=null});
-  return Promise.all([m,s2]).then(function(){HCACHE={};render();scrRender()})}
+  var h2=plain('holdings.json').then(function(d){HOLD=d&&d.items?d:null},function(){HOLD=null});
+  return Promise.all([m,s2,h2]).then(function(){HCACHE={};render();scrRender();todayRender()})}
 function load(btn){
   if(btn)btn.classList.add('loading');busyLoad=true;setTimeout(function(){busyLoad=false},20000);
   return Promise.all([getJSON('stocks.json'),getJSON('prices.json')]).then(function(r){

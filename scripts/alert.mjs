@@ -16,7 +16,7 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const CACHE = path.join(ROOT, '.screener-cache');
 const LOG = path.join(ROOT, 'signals.json');
 const DRY = process.argv.includes('--dry'), TEST = process.argv.includes('--test'), FORCE = process.argv.includes('--force');
-const HOLD_DAYS = 20, MAX_IDEAS = 3;
+const HOLD_DAYS = 20;
 
 const read = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
 const screen = read(path.join(ROOT, 'screener.json'), null);
@@ -52,38 +52,48 @@ for (const i of setups) {
 
 /* ---------- 3. the message ---------- */
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const fp = v => v == null ? '–' : Math.abs(v) >= 1000 ? v.toFixed(0) : v.toFixed(2);
+const fp = v => v == null ? '–' : Math.abs(v) >= 1000 ? v.toFixed(0) : Math.abs(v) < 1 ? v.toFixed(3) : v.toFixed(2);
 const sg = v => v == null ? '–' : (v > 0 ? '+' : '') + v.toFixed(1) + '%';
 const mk = screen.market || { k: null, label: 'unknown' };
 const mkt = read(path.join(ROOT, 'market.json'), {});
 const br = mkt.breadth || {};
 const L = [];
 if (TEST) L.push('🧪 <b>TEST</b> (not saved)');
-L.push(`📊 <b>Swing alert</b>: US session ${esc(screen.session)}`, '');
-const MOOD = { on: ['🟢', 'Normal: take the best setups.'], mixed: ['🟡', 'Be selective: at most 1–2 new trades.'], off: ['🔴', 'Defensive: at most 1 new trade, or sit out.'] }[mk.k] || ['⚪', ''];
-L.push(`${MOOD[0]} <b>Market: ${esc(mk.label)}</b>`);
-if (br.a50 != null) L.push(`${Math.round(br.a50 * 100)}% of stocks above their 50-day average, ${Math.round(br.a200 * 100)}% above the 200-day.`);
-if (MOOD[1]) L.push(MOOD[1]);
-L.push('');
+L.push(`📊 <b>Today</b>: after the US close of ${esc(screen.session)}`, '');
+const MOOD = { on: ['🟢 Market is healthy: a good time for swing trades (up to 3).', 3], mixed: ['🟡 Market is mixed: be picky, at most 2 new trades.', 2], off: ['🔴 Market is weak: buy at most 1 stock today, or wait.', 1] };
+const mood = MOOD[mk.k] || MOOD.mixed;
+L.push(`<b>${mood[0]}</b>`);
 
-const ideas = setups.slice(0, MAX_IDEAS);
-if (!ideas.length) L.push('💤 <b>No buy setups today.</b> No trade is a fine trade.');
-else {
-  L.push(`💡 <b>Top ideas</b> (${setups.length} buy setup${setups.length > 1 ? 's' : ''} found)`);
-  for (const i of ideas) {
-    const p = i.plan, risk = (1 - p.s / p.e) * 100;
-    L.push('', `${i.grade === 'C' ? '🟠' : '🟢'} <b>${esc(i.t)}</b> ${esc(i.n)}: ${esc(i.setup)} · grade ${esc(i.grade)}${i.grade === 'C' ? ' (riskier: against the bigger trend)' : ''}`,
-      `Entry ~${fp(p.e)} · Stop ${fp(p.s)} (−${risk.toFixed(1)}%) · T1 ${fp(p.t1)} · T2 ${fp(p.t2)} · R/R ${p.rr ?? '–'}`,
-      `Swing score ${i.sc ?? '–'}/100 · RS ${i.rs ?? '–'}${i.bt ? ` · Backtest ${i.bt.n} trades, ${Math.round(i.bt.w)}% won, avg ${sg(i.bt.avg)}` : ''}`);
-  }
-  L.push('', 'Check for earnings and news before buying.');
+// the same picks as the portal's Today card (pickIdeas in index.html): grade A/B, stop within 8%, no poor backtest
+const hold = read(path.join(ROOT, 'holdings.json'), null);
+const owned = new Set(((hold && hold.items) || []).map(x => x.sym.split('.').pop()));
+const ideas = setups.filter(i => (i.grade === 'A' || i.grade === 'B') && (1 - i.plan.s / i.plan.e) <= 0.08 && !(i.bt && i.bt.n >= 5 && i.bt.w < 40) && !owned.has(i.t))
+  .sort((a, b) => (b.sc ?? 0) - (a.sc ?? 0)).slice(0, mood[1]);
+L.push('', '🟢 <b>BUY</b>');
+if (!ideas.length) L.push('Nothing worth buying today. Waiting is a position too.');
+for (const i of ideas) {
+  const p = i.plan;
+  L.push(`<b>${esc(i.t)}</b> ${esc(i.n)}`,
+    `Buy around $${fp(p.e)}`,
+    `Take profit $${fp(p.t1)} (+${((p.t1 / p.e - 1) * 100).toFixed(0)}%)`,
+    `Cut loss $${fp(p.s)} (−${((1 - p.s / p.e) * 100).toFixed(0)}%)`,
+    `<i>${esc(i.setup)}${i.bt ? `. Worked ${Math.round(i.bt.w)}% of ${i.bt.n} times before` : ''}. Check earnings &amp; news first.</i>`, '');
 }
+if (ideas.length) L.pop();
 
-const wl = read(path.join(ROOT, 'stocks.json'), { stocks: [] }).stocks.map(s => s.symbol);
-const bySym = Object.fromEntries(screen.items.map(i => [i.t, i]));
-const ICON = { 'Buy setup': '🟢', 'Wait for pullback': '🟡', 'Wait for turn-up': '🟡', 'Extended, wait': '🟠', 'No setup': '🔴' };
-const wlLines = wl.filter(t => bySym[t]).map(t => { const i = bySym[t]; return `${ICON[i.act] || '⚪'} ${esc(t)} ${fp(i.c)} (${sg(i.d1)}): ${esc(i.act)}${i.act === 'No setup' && i.brk ? `, needs a close above ${fp(i.brk)}` : ''}`; });
-if (wlLines.length) L.push('', '👀 <b>Your watchlist</b>', ...wlLines);
+if (hold && hold.items && hold.items.length) {
+  const nm = x => /^BMS\./.test(x.sym) ? x.name : x.sym.split('.').pop();
+  const pl = x => x.pl == null ? '' : ` (${x.pl >= 0 ? '+' : ''}${x.pl.toFixed(Math.abs(x.pl) < 1 ? 1 : 0)}%)`;
+  const cur = x => x.ccy === 'MYR' ? 'RM' : '$';
+  const g = c => hold.items.filter(x => x.call === c);
+  const sell = g('SELL'), tp = g('TAKE PROFIT'), wa = g('WATCH'), ho = g('HOLD');
+  if (sell.length) L.push('', '🔴 <b>SELL</b>', ...sell.map(x => `<b>${esc(nm(x))}</b>${pl(x)}: ${esc(x.why)}`));
+  if (tp.length) L.push('', '💰 <b>TAKE PROFIT</b>', ...tp.map(x => `<b>${esc(nm(x))}</b>${pl(x)}: ${esc(x.why)}`));
+  if (wa.length) L.push('', '🟡 <b>WATCH</b> (sell if it closes below)', wa.map(x => `${esc(nm(x))}${pl(x)} ${x.level != null ? cur(x) + fp(x.level) : ''}`).join(' · '));
+  if (ho.length) L.push('', '⚪ <b>HOLD</b>', ho.map(x => `${esc(nm(x))}${pl(x)}`).join(' · '));
+  const age = (Date.now() - Date.parse(hold.updated)) / 3600000;
+  if (age > 36) L.push(`<i>(Your stocks were last synced ${Math.round(age / 24)} days ago.)</i>`);
+}
 
 const closed = log.signals.filter(s => s.status !== 'open'), open = log.signals.filter(s => s.status === 'open');
 const justClosed = closed.filter(s => s.xd && s.xd > (log.lastAlert || ''));
