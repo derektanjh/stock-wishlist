@@ -42,18 +42,26 @@ jobs:
         env:
           TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
         run: node scripts/screener.mjs ${{ (github.event.schedule == '23 8 * * 2-6' || inputs.force) && '--force' || '' }}
+      - name: Telegram alert
+        # Sends once per session, when the screen above is complete; a failed send doesn't stop the screen being saved
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: node scripts/alert.mjs
       - name: Save price history
         if: always()
         uses: actions/cache/save@v4
         with:
           path: .screener-cache
           key: screener-${{ github.run_id }}
-      - name: Commit screener.json
+      - name: Commit screener.json and signals.json
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           [ -f screener.json ] || exit 0
-          git add screener.json market.json 2>/dev/null || git add screener.json
+          git add screener.json
+          for f in market.json signals.json; do [ -f "$f" ] && git add "$f"; done
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git commit -m "Update daily screen"
           for i in 1 2 3; do
