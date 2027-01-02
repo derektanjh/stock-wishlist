@@ -1,4 +1,4 @@
-{"lastAlert":"2026-12-31","signals":[{"t":"AMGN","d":"2026-12-18","setup":"Pullback to the 21-day average, turning up","grade":"A","sc":75,"mkt":"off","e":475.54,"s":456.52,"t1":504.07,"t2":532.61,"status":"open","now":470.33},
+{"lastAlert":"2027-01-01","signals":[{"t":"AMGN","d":"2026-12-18","setup":"Pullback to the 21-day average, turning up","grade":"A","sc":75,"mkt":"off","e":475.54,"s":456.52,"t1":504.07,"t2":532.61,"status":"open","now":470.33},
 {"t":"PANW","d":"2026-12-18","setup":"Breakout above the 20-day high on strong volume","grade":"A","sc":75,"mkt":"off","e":487.45,"s":424.34,"t1":582.11,"t2":676.77,"status":"open","now":514.17},
 {"t":"V","d":"2026-12-18","setup":"Pullback to the 21-day average, turning up","grade":"A","sc":74,"mkt":"off","e":428.21,"s":410.48,"t1":454.81,"t2":481.41,"status":"open","now":434.24},
 {"t":"MPWR","d":"2026-12-11","setup":"Pullback to the 21-day average, turning up","grade":"A","sc":74,"mkt":"off","e":1361.21,"s":1260.39,"t1":1513.49,"t2":1663.68,"status":"target","exit":1513.49,"xd":"2026-12-17","ret":11.19},
